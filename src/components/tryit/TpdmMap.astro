@@ -60,14 +60,30 @@ import TryItFrame from "./TryItFrame.astro";
   }
 
   async function start() {
-    const [L, data] = await Promise.all([
+    const [L, data, leafletCss] = await Promise.all([
       import("leaflet").then((m) => m.default),
-      fetch("/data/tpdm-slice.json").then((r) => r.json() as Promise<Slice>),
-      import("leaflet/dist/leaflet.css"),
+      fetch("/data/tpdm-slice.json").then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json() as Promise<Slice>;
+      }),
+      import("leaflet/dist/leaflet.css?inline").then((m) => m.default),
     ]);
+
+    if (!document.getElementById("tpdm-leaflet-css")) {
+      const style = document.createElement("style");
+      style.id = "tpdm-leaflet-css";
+      style.textContent = leafletCss;
+      document.head.appendChild(style);
+    }
 
     let place = 0;
     let sign = 0;
+    let currentCircle: ReturnType<typeof L.circle> | null = null;
+
+    const pointsBySign: [number, number][][] = data.signs.map(() => []);
+    for (const [s, lon, lat] of data.points) {
+      pointsBySign[s]?.push([lon, lat]);
+    }
 
     // Controls
     data.places.forEach((p, i) => {
@@ -117,8 +133,9 @@ import TryItFrame from "./TryItFrame.astro";
 
       layer.clearLayers();
       let inside = 0;
-      for (const [s, lon, lat] of data.points) {
-        if (s !== sign) continue;
+      const accentColor = accent();
+      const mutedColor = muted();
+      for (const [lon, lat] of pointsBySign[sign] ?? []) {
         const d = km(p.lat, p.lon, lat, lon);
         if (d > 1.5) continue;
         const hit = d <= r;
@@ -127,24 +144,39 @@ import TryItFrame from "./TryItFrame.astro";
           radius: hit ? 4 : 2.5,
           weight: hit ? 1.5 : 0,
           color: "#ffffff",
-          fillColor: hit ? accent() : muted(),
+          fillColor: hit ? accentColor : mutedColor,
           fillOpacity: hit ? 0.95 : 0.35,
           interactive: false,
         }).addTo(layer);
       }
       const circle = L.circle([p.lat, p.lon], {
-        radius: r * 1000, color: accent(), weight: 2, fillColor: accent(), fillOpacity: 0.06, interactive: false,
+        radius: r * 1000, color: accentColor, weight: 2, fillColor: accentColor, fillOpacity: 0.06, interactive: false,
       }).addTo(layer);
-      L.circleMarker([p.lat, p.lon], { radius: 5, color: "#ffffff", weight: 2, fillColor: accent(), fillOpacity: 1, interactive: false }).addTo(layer);
+      currentCircle = circle;
+      L.circleMarker([p.lat, p.lon], { radius: 5, color: "#ffffff", weight: 2, fillColor: accentColor, fillOpacity: 1, interactive: false }).addTo(layer);
 
       if (move) map.fitBounds(circle.getBounds(), { padding: [16, 16], animate: !reduceMotion });
 
       const s = data.signs[sign];
-      countEl.innerHTML = `<strong class="text-2xl font-bold tabular-nums text-accent">${inside}</strong> ${s.name} sign${inside === 1 ? "" : "s"} <span class="font-mono text-sm text-muted">(${s.code})</span> within ${r.toFixed(1)} km of ${p.name}`;
+      const strong = document.createElement("strong");
+      strong.className = "text-2xl font-bold tabular-nums text-accent";
+      strong.textContent = String(inside);
+      const code = document.createElement("span");
+      code.className = "font-mono text-sm text-muted";
+      code.textContent = `(${s.code})`;
+      countEl.replaceChildren(
+        strong,
+        ` ${s.name} sign${inside === 1 ? "" : "s"} `,
+        code,
+        ` within ${r.toFixed(1)} km of ${p.name}`,
+      );
     }
 
     signEl.addEventListener("change", () => { sign = Number(signEl.value); update(false); });
-    radiusEl.addEventListener("input", () => update(true));
+    radiusEl.addEventListener("input", () => update(false));
+    radiusEl.addEventListener("change", () => {
+      if (currentCircle) map.fitBounds(currentCircle.getBounds(), { padding: [16, 16], animate: !reduceMotion });
+    });
     map.setView([data.places[0].lat, data.places[0].lon], 14);
     update(true);
   }
@@ -154,14 +186,17 @@ import TryItFrame from "./TryItFrame.astro";
     if (entries.some((e) => e.isIntersecting)) {
       io.disconnect();
       start().catch(() => {
-        countEl.innerHTML = '<span class="text-muted">The map could not load. Please refresh the page.</span>';
+        const msg = document.createElement("span");
+        msg.className = "text-muted";
+        msg.textContent = "The map could not load. Please refresh the page.";
+        countEl.replaceChildren(msg);
       });
     }
   }, { rootMargin: "200px" });
   io.observe(root);
 </script>
 
-<style is:global>
+<style is:inline>
   /* Keep Leaflet's controls in the site's colours. */
   #tpdm-map .leaflet-control-attribution { font-size: 10px; background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--muted); }
   #tpdm-map .leaflet-control-attribution a { color: var(--muted); }

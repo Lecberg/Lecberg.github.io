@@ -19,7 +19,7 @@ flow:
   - { kind: step, text: Search for company news (Brave API) }
   - { kind: ai, text: "LLM 1: pull CV facts into JSON" }
   - { kind: ai, text: "LLM 2: write the kit as JSON" }
-  - { kind: human, text: Review, edit and save the kit }
+  - { kind: human, text: "Review, edit and save the kit" }
 figures:
   - { value: "4", label: "outputs per kit: fit analysis, CV fixes, cover letter, email" }
   - { value: "2", label: "LLM steps, each with one job" }

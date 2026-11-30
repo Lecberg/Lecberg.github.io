@@ -13,7 +13,7 @@ import TryItFrame from "./TryItFrame.astro";
         <p class="text-xs font-medium text-muted">CV <span class="ml-1 rounded bg-accent-soft px-1 font-mono text-[10px] text-accent">FICTIONAL</span></p>
         <details class="mt-1 text-sm">
           <summary class="cursor-pointer"><span id="cp-cv-head">Jordan Lee, BSc Data Science</span> <span class="text-xs text-accent">(show full CV)</span></summary>
-          <pre id="cp-cv" class="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-bg p-2 font-mono text-xs text-muted"></pre>
+          <pre id="cp-cv" class="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded bg-bg p-2 font-mono text-xs text-muted">Loading sample CV…</pre>
         </details>
       </div>
       <div class="rounded-lg border border-line p-3">
@@ -160,12 +160,35 @@ import TryItFrame from "./TryItFrame.astro";
     }
   }
 
-  let run: RunData | null = null;
+  const cvEl = document.getElementById("cp-cv")!;
+  const jobEl = document.getElementById("cp-job")!;
+  const toneEl = document.getElementById("cp-tone")!;
+  let runPromise: Promise<RunData> | null = null;
+
+  function loadRun(): Promise<RunData> {
+    if (!runPromise) {
+      runPromise = fetch("/data/careerpilot-run.json")
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json() as Promise<RunData>;
+        })
+        .then((d) => {
+          cvEl.textContent = d.input.cv;
+          jobEl.textContent = `${d.input.jobTitle}, ${d.input.company}`;
+          toneEl.textContent = d.input.tone;
+          return d;
+        })
+        .catch((err) => {
+          runPromise = null;
+          throw err;
+        });
+    }
+    return runPromise;
+  }
 
   async function replay() {
-    run ??= await fetch("/data/careerpilot-run.json").then((r) => r.json());
-    const data = run!;
     go.disabled = true;
+    const data = await loadRun();
     result.classList.add("hidden");
     stagesEl.classList.remove("hidden");
     const stages = [
@@ -195,17 +218,20 @@ import TryItFrame from "./TryItFrame.astro";
   const io = new IntersectionObserver((entries) => {
     if (entries.some((e) => e.isIntersecting)) {
       io.disconnect();
-      fetch("/data/careerpilot-run.json").then((r) => r.json()).then((d: RunData) => {
-        run = d;
-        document.getElementById("cp-cv")!.textContent = d.input.cv;
-        document.getElementById("cp-job")!.textContent = `${d.input.jobTitle}, ${d.input.company}`;
-        document.getElementById("cp-tone")!.textContent = d.input.tone;
-      }).catch(() => {});
+      loadRun().catch(() => {
+        cvEl.textContent = "Could not load the sample CV.";
+      });
     }
   }, { rootMargin: "200px" });
   io.observe(root);
 
-  go.addEventListener("click", () => { replay().catch(() => { go.disabled = false; stagesEl.textContent = "The run could not load. Please refresh the page."; }); });
+  go.addEventListener("click", () => {
+    replay().catch(() => {
+      go.disabled = false;
+      stagesEl.classList.remove("hidden");
+      stagesEl.replaceChildren(el("li", "text-muted", "The run could not load. Please refresh the page."));
+    });
+  });
   tabKit.addEventListener("click", () => setTab(false));
   tabJson.addEventListener("click", () => setTab(true));
 </script>
