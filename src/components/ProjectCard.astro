@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
+import { DemoBadge } from "./glass/DemoBadge";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -10,8 +11,11 @@ const d = project.data;
 const href = `/projects/${project.id}/`;
 ---
 
-<article class="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface transition hover:border-accent/60">
-  <a href={href} class="block overflow-hidden border-b border-line" tabindex="-1" aria-hidden="true">
+<article class="group relative flex flex-col rounded-xl border border-line bg-surface transition hover:border-accent/60">
+  {d.order === 1 && d.links.demo && (
+    <DemoBadge client:visible className="absolute -top-2.5 -right-2.5 z-10" />
+  )}
+  <a href={href} class="block overflow-hidden rounded-t-xl border-b border-line" tabindex="-1" aria-hidden="true">
     <Image
       src={d.cover}
       alt=""

@@ -4,6 +4,8 @@ import "@fontsource-variable/jetbrains-mono";
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import { ToasterIsland } from "../components/glass/ToasterIsland";
+import { GLASS_CSS } from "../components/liquid-glass/glass-layer";
 
 interface Props {
   title: string;
@@ -36,6 +38,9 @@ const ogImage = new URL("/og.png", Astro.site);
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
 
+    <!-- Keep core Liquid Glass host/animation rules permanently across Astro islands. -->
+    <style id="liquid-glass-permanent" is:inline set:html={GLASS_CSS}></style>
+
     <!-- Set the theme before the page paints, so there is no flash. -->
     <script is:inline>
       (function () {
@@ -46,12 +51,13 @@ const ogImage = new URL("/og.png", Astro.site);
       })();
     </script>
   </head>
-  <body class="min-h-screen antialiased">
+  <body class="min-h-screen overflow-x-clip antialiased">
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
     <Header />
     <main id="main">
       <slot />
     </main>
     <Footer />
+    <ToasterIsland client:load />
   </body>
 </html>

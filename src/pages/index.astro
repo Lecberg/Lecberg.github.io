@@ -3,6 +3,9 @@ import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import Flow from "../components/Flow.astro";
+import BackdropGrid from "../components/glass/BackdropGrid.astro";
+import { HeroActions } from "../components/glass/HeroActions";
+import { PrinciplesAccordion } from "../components/glass/PrinciplesAccordion";
 
 const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
 
@@ -16,18 +19,22 @@ const chain = [
 
 const rules = [
   {
+    value: "no-invented-facts",
     title: "No invented facts",
     text: "Prompts allow only facts found in the source: the CV, the article or the data. When something is missing, the output says so.",
   },
   {
+    value: "fixed-output-shapes",
     title: "Fixed output shapes",
     text: "Each LLM step returns JSON in a set shape, so the next step can check it and use it without guessing.",
   },
   {
+    value: "person-signs-off",
     title: "A person signs off",
     text: "Nothing is sent on its own. Drafts wait for a reviewer, and answers show the lookups behind them.",
   },
   {
+    value: "tested-before-trusted",
     title: "Tested before it is trusted",
     text: "Fixed sets of test questions and automated checks show how well a model does before anyone relies on it.",
   },
@@ -39,19 +46,17 @@ const rules = [
   description="AI workflows by Ryan Ma that take over manual work: an application-kit generator, a bilingual newsletter pipeline and a tool-calling map assistant."
 >
   <!-- Hero -->
-  <section class="wrap pb-16 pt-16 sm:pt-24 lg:pb-24 lg:pt-28">
-    <p class="font-mono text-sm text-accent">Ryan Ma · MSc student, The University of Hong Kong</p>
-    <h1 class="mt-4 max-w-5xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
-      I build AI workflows that take over manual work, with a person checking what goes out.
-    </h1>
-    <p class="mt-6 max-w-2xl text-lg text-muted">
-      Three working projects: one writes job applications, one drafts a bilingual newsletter, and one answers questions about traffic signs on a map. Each has a live demo or public code.
-    </p>
-    <div class="mt-8 flex flex-wrap gap-3 text-sm font-medium">
-      <a href="#projects" class="rounded-lg bg-accent px-4 py-2.5 text-accent-ink no-underline hover:opacity-90">See the projects</a>
-      <a href="https://github.com/Lecberg" class="rounded-lg border border-line px-4 py-2.5 text-ink no-underline hover:border-accent">GitHub</a>
-      <a href="https://www.linkedin.com/in/-ryan-ma-" class="rounded-lg border border-line px-4 py-2.5 text-ink no-underline hover:border-accent">LinkedIn</a>
-      <a href="mailto:u3664746@connect.hku.hk" class="rounded-lg border border-line px-4 py-2.5 text-ink no-underline hover:border-accent">Email me</a>
+  <section class="relative isolate overflow-clip">
+    <BackdropGrid cols={25} rows={12} cellSize={44} />
+    <div class="wrap pb-16 pt-16 sm:pt-24 lg:pb-24 lg:pt-28">
+      <p class="font-mono text-sm text-accent">Ryan Ma · MSc student, The University of Hong Kong</p>
+      <h1 class="mt-4 max-w-5xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-5xl lg:text-6xl">
+        I build AI workflows that take over manual work, with a person checking what goes out.
+      </h1>
+      <p class="mt-6 max-w-2xl text-lg text-muted">
+        Three working projects: one writes job applications, one drafts a bilingual newsletter, and one answers questions about traffic signs on a map. Each has a live demo or public code.
+      </p>
+      <HeroActions client:load />
     </div>
   </section>
 
@@ -78,14 +83,9 @@ const rules = [
       <div class="mt-8 lg:mt-10">
         <Flow steps={[...chain]} label="The shared workflow chain" />
       </div>
-      <ul class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {rules.map((r) => (
-          <li class="rounded-xl border border-line bg-surface p-5">
-            <h3 class="font-semibold">{r.title}</h3>
-            <p class="mt-1.5 text-sm text-muted">{r.text}</p>
-          </li>
-        ))}
-      </ul>
+      <div class="mt-10">
+        <PrinciplesAccordion client:visible rules={rules} />
+      </div>
     </div>
   </section>
 

@@ -71,10 +71,9 @@ a {
   text-underline-offset: 3px;
 }
 
-:focus-visible {
+:where(a, button, input, select, textarea, summary):focus-visible:not([data-glass-host], [data-glass-anchor], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"], [data-slot]) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 
 /* Body text of a case study (rendered from Markdown). */
@@ -118,8 +117,10 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+  html {
     scroll-behavior: auto !important;
+  }
+  *:not([data-glass-host], [data-glass-host] *, [data-glass-popup], [data-glass-popup] *) {
+    transition: none !important;
   }
 }
